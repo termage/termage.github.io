@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>termage: terminal tools for people who run coding agents</title>
+<meta name="description" content="termage is an open-source organisation of terminal tools: grofe, an agent-native multiplexer, canopy, a tmux setup for coding agents, and athome, a workstation setup.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* gruvbox, the palette shared with grofe's site */
+  :root {
+    --bg: #fbf1c7;
+    --surface: #f2e5bc;
+    --step-1: #ebdbb2;
+    --step-2: #d5c4a1;
+    --step-3: #bdae93;
+    --ink: #3c3836;
+    --muted: #665c54;
+    --accent: #076678;
+    --accent-ink: #fbf1c7;
+
+    --font: "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --step-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+    --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+    --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+    --step-display: clamp(2.4rem, 5.4vw, 5.5rem);
+    --m: clamp(16px, 4vw, 56px);
+    --gap: clamp(72px, 9vw, 128px);
+    --r: 14px;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #282828; --surface: #32302f;
+      --step-1: #3c3836; --step-2: #504945; --step-3: #665c54;
+      --ink: #ebdbb2; --muted: #bdae93;
+      --accent: #83a598; --accent-ink: #282828;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: var(--step-body); line-height: 1.55;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 0.07em; }
+  a:hover { color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; }
+  h2 { font-size: var(--step-head); }
+  h3 { font-size: var(--step-lead); letter-spacing: -0.02em; line-height: 1.2; }
+  p { margin: 0; }
+  .wrap { padding-inline: var(--m); }
+  .field { padding-block: var(--gap); }
+  .surf { background: var(--surface); }
+  .skip { position: absolute; left: var(--m); top: -100px; background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; z-index: 10; }
+  .skip:focus { top: 12px; }
+  .intro { max-width: 44ch; margin-top: 28px; font-size: var(--step-lead); line-height: 1.4; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 0 1.4em; border-radius: 999px;
+    font: 500 var(--step-body)/1 var(--font); text-decoration: none;
+    background: var(--accent); color: var(--accent-ink);
+    transition: transform 140ms var(--ease-out), background-color 180ms ease, color 180ms ease;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn:active { transform: scale(0.97); }
+  .btn--quiet { background: var(--step-2); color: var(--ink); }
+  .btn--quiet:hover { background: var(--ink); color: var(--bg); }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--m); }
+  .mark { font-weight: 600; font-size: var(--step-lead); letter-spacing: -0.03em; text-decoration: none; }
+  .bar nav { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
+  .bar nav a { text-decoration: none; font-weight: 500; padding: 10px 0; }
+
+  .hero { padding-top: clamp(24px, 4vh, 56px); }
+  .hero h1 { font-size: var(--step-display); letter-spacing: -0.045em; line-height: 0.98; max-width: 14em; }
+  .hero .lede { font-size: var(--step-lead); line-height: 1.35; max-width: 36ch; margin-top: 28px; }
+  .hero .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+
+  .cards { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .card { background: var(--bg); border-radius: var(--r); padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+  .card:nth-child(2) { background: var(--step-1); }
+  .card:nth-child(3) { background: var(--step-2); }
+  .card h3 { font-size: var(--step-head); }
+  .card .what { font-size: var(--step-lead); line-height: 1.3; letter-spacing: -0.01em; }
+  .card .more { color: var(--ink); }
+  .card .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 12px; }
+  .card .btn--quiet { background: var(--step-3); }
+  .card .btn--quiet:hover { background: var(--ink); }
+  @media (max-width: 900px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+
+  .fit-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; }
+  .fit-grid .intro { margin-top: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .steps li { background: var(--surface); border-radius: var(--r); padding: 22px 24px; max-width: 58ch; }
+  .steps b { display: block; font-size: var(--step-lead); font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+  .steps span { display: block; margin-top: 6px; }
+  .surf .steps li { background: var(--bg); }
+  @media (max-width: 900px) { .fit-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  footer { padding: 96px var(--m) 0; }
+  .last { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--muted); }
+  .last a { color: var(--ink); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 28px; list-style: none; margin: 0; padding: 0; }
+  .links a { text-decoration: none; }
+  .blocks { margin: 48px 0 0; display: flex; gap: 4px; align-items: flex-end; height: clamp(120px, 15vw, 220px); }
+  .blocks span { flex: 1; border-radius: 999px 999px 0 0; }
+  .blocks span:nth-child(1) { height: 78%; background: var(--step-1); }
+  .blocks span:nth-child(2) { height: 62%; background: var(--step-2); }
+  .blocks span:nth-child(3) { height: 100%; background: var(--step-3); }
+  .blocks span:nth-child(4) { height: 86%; background: var(--step-2); }
+  .blocks span:nth-child(5) { height: 70%; background: var(--step-1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="mark" href="./">termage</a>
+  <nav aria-label="Main">
+    <a href="#tools">Tools</a>
+    <a href="#together">Together</a>
+    <a href="https://github.com/termage" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="title">
+    <h1 id="title">Terminal tools for people who run coding agents</h1>
+    <p class="lede">termage is a small open-source organisation: a multiplexer, a tmux setup and a workstation setup.</p>
+    <div class="row">
+      <a class="btn" href="#tools">See the tools</a>
+      <a class="btn btn--quiet" href="https://github.com/termage" target="_blank" rel="noopener noreferrer">termage on GitHub</a>
+    </div>
+  </section>
+
+  <section class="field wrap" id="tools" aria-labelledby="tools-h">
+    <h2 id="tools-h">Three tools</h2>
+    <ul class="cards">
+      <li class="card">
+        <h3>grofe</h3>
+        <p class="what">The agent-native tmux.</p>
+        <p class="more">A free terminal multiplexer in Rust. It speaks tmux, tells you which coding agent is waiting on you, and brings your work back after a reboot.</p>
+        <p class="row">
+          <a class="btn" href="https://termage.github.io/grofe/">grofe site</a>
+          <a class="btn btn--quiet" href="https://github.com/termage/grofe" target="_blank" rel="noopener noreferrer">Repo</a>
+        </p>
+      </li>
+      <li class="card">
+        <h3>canopy</h3>
+        <p class="what">A tmux setup for coding agents.</p>
+        <p class="more">After a reboot, each pane comes back running the same conversation it had before. Plain POSIX shell, reversible, with no daemon.</p>
+        <p class="row">
+          <a class="btn" href="https://termage.github.io/canopy/">canopy site</a>
+          <a class="btn btn--quiet" href="https://github.com/termage/canopy" target="_blank" rel="noopener noreferrer">Repo</a>
+        </p>
+      </li>
+      <li class="card">
+        <h3>athome</h3>
+        <p class="what">Dotfiles and machine setup.</p>
+        <p class="more">It takes a fresh macOS, Arch or Fedora machine to a ready development workstation and keeps several machines in sync. Built on chezmoi and mise.</p>
+        <p class="row">
+          <a class="btn" href="https://termage.github.io/athome/">athome site</a>
+          <a class="btn btn--quiet" href="https://github.com/termage/athome" target="_blank" rel="noopener noreferrer">Repo</a>
+        </p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="surf field" id="together" aria-labelledby="together-h">
+    <div class="wrap fit-grid">
+      <div>
+        <h2 id="together-h">How they fit together</h2>
+        <p class="intro">Each tool stands alone. Used together, they cover the machine, the terminal and the agents inside it.</p>
+      </div>
+      <ol class="steps">
+        <li><b>athome sets up the machine</b><span>Shell, terminal, editor and tools, the same on macOS, Arch and Fedora, with tmux among them.</span></li>
+        <li><b>canopy configures tmux for agents</b><span>If you stay on tmux, it keeps your agent conversations across a reboot.</span></li>
+        <li><b>grofe is the multiplexer itself</b><span>If you want to leave tmux, it speaks tmux and tracks which agent needs you.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="last">
+    <p>termage, open source.</p>
+    <ul class="links">
+      <li><a href="https://github.com/termage" target="_blank" rel="noopener noreferrer">github.com/termage</a></li>
+      <li><a href="https://github.com/termage/grofe" target="_blank" rel="noopener noreferrer">grofe</a></li>
+      <li><a href="https://github.com/termage/canopy" target="_blank" rel="noopener noreferrer">canopy</a></li>
+      <li><a href="https://github.com/termage/athome" target="_blank" rel="noopener noreferrer">athome</a></li>
+    </ul>
+  </div>
+  <p class="blocks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></p>
+</footer>
+</body>
+</html>
