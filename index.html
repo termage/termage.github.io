@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>termage: terminal tools for people who run coding agents</title>
-<meta name="description" content="termage is an open-source organisation of terminal tools: grofe, an agent-native multiplexer, canopy, a tmux setup for coding agents, and athome, a workstation setup.">
+<meta name="description" content="termage is an open-source organisation of terminal tools: grofe, an agent-native multiplexer, canopy, a tmux and grofe setup for coding agents, and athome, a workstation setup.">
 <meta name="color-scheme" content="light dark">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('termage-theme'); } catch (e) {}
+    var root = document.documentElement;
+    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+    root.classList.add('js');
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,12 +43,18 @@
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #282828; --surface: #32302f;
       --step-1: #3c3836; --step-2: #504945; --step-3: #665c54;
       --ink: #ebdbb2; --muted: #bdae93;
       --accent: #83a598; --accent-ink: #282828;
     }
+  }
+  :root[data-theme="dark"] {
+    --bg: #282828; --surface: #32302f;
+    --step-1: #3c3836; --step-2: #504945; --step-3: #665c54;
+    --ink: #ebdbb2; --muted: #bdae93;
+    --accent: #83a598; --accent-ink: #282828;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -80,6 +95,10 @@
   .mark { font-weight: 600; font-size: var(--step-lead); letter-spacing: -0.03em; text-decoration: none; }
   .bar nav { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
   .bar nav a { text-decoration: none; font-weight: 500; padding: 10px 0; }
+  .theme { display: none; background: var(--step-1); border-radius: 999px; padding: 4px; gap: 2px; }
+  .js .theme { display: inline-flex; }
+  .theme button { border: 0; background: transparent; color: var(--ink); cursor: pointer; font: 500 var(--step-small)/1 var(--font); padding: 8px 12px; border-radius: 999px; min-height: 34px; }
+  .theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
   .hero { padding-top: clamp(24px, 4vh, 56px); }
   .hero h1 { font-size: var(--step-display); letter-spacing: -0.045em; line-height: 0.98; max-width: 14em; }
@@ -136,13 +155,18 @@
     <a href="#tools">Tools</a>
     <a href="#together">Together</a>
     <a href="https://github.com/termage" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button type="button" data-set="system" aria-pressed="true">Auto</button>
+      <button type="button" data-set="light" aria-pressed="false">Light</button>
+      <button type="button" data-set="dark" aria-pressed="false">Dark</button>
+    </div>
   </nav>
 </header>
 
 <main id="main">
   <section class="hero wrap" aria-labelledby="title">
     <h1 id="title">Terminal tools for people who run coding agents</h1>
-    <p class="lede">termage is a small open-source organisation: a multiplexer, a tmux setup and a workstation setup.</p>
+    <p class="lede">termage is a small open-source organisation: a multiplexer, a tmux and grofe setup and a workstation setup.</p>
     <div class="row">
       <a class="btn" href="#tools">See the tools</a>
       <a class="btn btn--quiet" href="https://github.com/termage" target="_blank" rel="noopener noreferrer">termage on GitHub</a>
@@ -163,8 +187,8 @@
       </li>
       <li class="card">
         <h3>canopy</h3>
-        <p class="what">A tmux setup for coding agents.</p>
-        <p class="more">After a reboot, each pane comes back running the same conversation it had before. Plain POSIX shell, reversible, with no daemon.</p>
+        <p class="what">A tmux and grofe setup for coding agents.</p>
+        <p class="more">Keys, status line and navigation for grofe or real tmux. On tmux, each agent pane comes back in the same conversation after a reboot. Plain POSIX shell, reversible.</p>
         <p class="row">
           <a class="btn" href="https://termage.github.io/canopy/">canopy site</a>
           <a class="btn btn--quiet" href="https://github.com/termage/canopy" target="_blank" rel="noopener noreferrer">Repo</a>
@@ -190,8 +214,8 @@
       </div>
       <ol class="steps">
         <li><b>athome sets up the machine</b><span>Shell, terminal, editor and tools, the same on macOS, Arch and Fedora, with tmux among them.</span></li>
-        <li><b>canopy configures tmux for agents</b><span>If you stay on tmux, it keeps your agent conversations across a reboot.</span></li>
-        <li><b>grofe is the multiplexer itself</b><span>If you want to leave tmux, it speaks tmux and tracks which agent needs you.</span></li>
+        <li><b>canopy is the setup on top</b><span>Keys, status line and navigation for grofe or real tmux; on tmux it also keeps your agent conversations across a reboot.</span></li>
+        <li><b>grofe is the multiplexer itself</b><span>It speaks tmux, tracks which agent needs you and brings your work back after a reboot.</span></li>
       </ol>
     </div>
   </section>
@@ -209,5 +233,28 @@
   </div>
   <p class="blocks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></p>
 </footer>
+<script>
+(function () {
+  var root = document.documentElement;
+  var KEY = 'termage-theme';
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode);
+    else root.removeAttribute('data-theme');
+    document.querySelectorAll('.theme button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.set === (mode || 'system')));
+    });
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  apply(saved);
+  document.querySelectorAll('.theme button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var mode = b.dataset.set;
+      try { if (mode === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode); } catch (e) {}
+      apply(mode);
+    });
+  });
+})();
+</script>
 </body>
 </html>
